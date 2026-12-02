@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gaia — stars within 100 pc</title>
+    <script type="module" crossorigin src="./assets/index-DE8rTDcg.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C24KAHBR.css">
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+
+    <div id="panel">
+      <h1>Stars within 100 pc</h1>
+      <p id="status">Loading stars…</p>
+
+      <form id="search">
+        <input id="search-input" type="text" list="star-names" placeholder="Star name or Gaia source_id" autocomplete="off" />
+        <datalist id="star-names"></datalist>
+        <button type="submit">Go</button>
+      </form>
+      <div class="row">
+        <button id="jump-sun" type="button">Back to the Sun</button>
+        <button id="jump-sunlike" type="button">Next Sun-like star</button>
+      </div>
+      <div class="row">
+        <button id="sky-sun" type="button">Sky from the Sun</button>
+        <button id="solar-enter" type="button">Solar System</button>
+      </div>
+      <div class="row">
+        <button id="jump-host" type="button">Next star with planets</button>
+      </div>
+      <p id="search-msg"></p>
+
+      <label class="row">
+        <input id="grid-toggle" type="checkbox" checked />
+        Galactic plane grid and distance rings
+      </label>
+      <label class="row">
+        <input id="names-toggle" type="checkbox" checked />
+        Star names
+      </label>
+      <label class="row">
+        <input id="hosts-toggle" type="checkbox" checked />
+        Ring stars with known planets
+      </label>
+
+      <div id="time">
+        <div class="row spread">
+          <span>Time: <strong id="time-label">now</strong></span>
+          <button id="time-reset" type="button">Reset</button>
+        </div>
+        <input id="time-slider" type="range" min="-100000" max="100000" step="500" value="0" />
+      </div>
+
+      <p class="help">
+        Drag to orbit, right-drag to pan, scroll to zoom. WASD / arrows to fly, Q/E down/up, Shift for
+        speed. Click a star to select it, Esc to clear. Select a star and choose "View sky from here" to
+        stand on it. Keep zooming in on the Sun, or on a ringed star you have jumped to, to reach its planets.
+      </p>
+    </div>
+
+    <div id="sky-banner" hidden>
+      <span id="sky-title"></span>
+      <span class="dim">Drag to look around, scroll to zoom</span>
+      <button id="sky-exit" type="button">Exit sky view</button>
+    </div>
+    <div id="solar-bar" hidden>
+      <div id="solar-bodies">
+        <select id="solar-small"><option value="">Spacecraft and comets…</option></select>
+      </div>
+      <div id="solar-moons"></div>
+      <div class="row spread">
+        <span id="solar-date"></span>
+        <span class="row" style="margin:0">
+          <select id="solar-speed">
+            <option value="auto" selected>Auto speed (follows zoom)</option>
+            <option value="0">Paused</option>
+            <option value="0.0000115741">Real time</option>
+            <option value="0.0416667">1 hour / second</option>
+            <option value="1">1 day / second</option>
+            <option value="10">10 days / second</option>
+            <option value="30">30 days / second</option>
+            <option value="100">100 days / second</option>
+            <option value="365.25">1 year / second</option>
+            <option value="3652.5">10 years / second</option>
+          </select>
+          <button id="solar-now" type="button">Today</button>
+          <button id="solar-overview" type="button">Whole system</button>
+          <button id="solar-exit" type="button">Back to the stars</button>
+        </span>
+      </div>
+    </div>
+    <div id="scale" hidden></div>
+    <div id="info" hidden></div>
+    <div id="tooltip" hidden></div>
+
+  </body>
+</html>
