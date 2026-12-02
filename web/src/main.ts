@@ -991,6 +991,7 @@ function updateAmbience() {
   const num = (v: number) => (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.round(v).toLocaleString());
   const text = sky
     ? ''
+    : acrossAU < 1e-7 ? `View is ${Math.round(acrossAU * 149597870700).toLocaleString()} m across`
     : acrossAU < 0.01 ? `View is ${Math.round(acrossAU * 149597870.7).toLocaleString()} km across · light takes ${light}`
     : ly < 0.05 ? `View is ${num(acrossAU)} AU across · light takes ${light}`
     : `View is ${num(ly)} light-years across · ${num(ly / PC_TO_LY)} pc`;

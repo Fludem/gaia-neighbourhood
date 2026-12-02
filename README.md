@@ -97,6 +97,10 @@ Esc or "Back to the stars" leaves.
   for JWST, 2049 or 2099 for the deep-space probes); outside those dates a
   spacecraft is hidden. Both are in `web/src/small_bodies.json`, written by
   `data/small_bodies.py`.
+- Spacecraft are simplified models at true size, so a close-up view is only
+  tens of metres across. Comet nuclei are lumpy stand-in shapes, and a comet
+  always gets a short tail and glow so it reads as one; far from the Sun a real
+  comet has neither.
 - The Kuiper belt, heliopause ring and Oort cloud are illustrative markers of
   where those regions are, not catalogued objects.
 - The code and the facts shown for each body are in `web/src/solar.ts`.

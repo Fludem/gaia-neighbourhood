@@ -138,13 +138,13 @@ const SMALL: [string, 'comet' | 'asteroid' | 'spacecraft', string, number, numbe
   ['Encke', 'comet', 'Comet', 2.4, 11, ['#9fd8e8', '#4a4642', '#35322f', '#5a5651'], 0, 'Discovered 1786', 'Has the shortest period of any bright comet, 3.3 years.'],
   ['Churyumov-Gerasimenko', 'comet', 'Comet', 2.0, 12.4, ['#9fd8e8', '#4a4642', '#35322f', '#5a5651'], 0, 'Discovered 1969', 'The Rosetta spacecraft orbited it and set down the Philae lander in 2014.'],
   ['Hale-Bopp', 'comet', 'Comet', 30, 11.3, ['#9fd8e8', '#4a4642', '#35322f', '#5a5651'], 0, 'Discovered 1995', 'The great comet of 1997, visible to the naked eye for 18 months.'],
-  ['Voyager 1', 'spacecraft', 'Spacecraft', 0.002, 0, ['#ff9d5c'], 60, 'Launched 1977', "The most distant human-made object. It left the Sun's bubble of solar wind in 2012."],
-  ['Voyager 2', 'spacecraft', 'Spacecraft', 0.002, 0, ['#ff9d5c'], 50, 'Launched 1977', 'The only spacecraft to have visited Uranus and Neptune.'],
-  ['Pioneer 10', 'spacecraft', 'Spacecraft', 0.002, 0, ['#ff9d5c'], 50, 'Launched 1972', 'The first spacecraft through the asteroid belt and past Jupiter. Contact was lost in 2003, so this is its predicted position.'],
-  ['Pioneer 11', 'spacecraft', 'Spacecraft', 0.002, 0, ['#ff9d5c'], 45, 'Launched 1973', 'The first spacecraft to fly past Saturn. Contact was lost in 1995, so this is its predicted position.'],
-  ['New Horizons', 'spacecraft', 'Spacecraft', 0.002, 0, ['#ff9d5c'], 25, 'Launched 2006', 'Flew past Pluto in 2015 and the Kuiper belt object Arrokoth in 2019.'],
-  ['Parker Solar Probe', 'spacecraft', 'Spacecraft', 0.002, 0, ['#ff9d5c'], 0.6, 'Launched 2018', "The fastest object ever built. It dives to within 6.2 million km of the Sun's surface."],
-  ['JWST', 'spacecraft', 'Space telescope', 0.01, 0, ['#ff9d5c'], 0.035, 'Launched 2021', 'The James Webb Space Telescope circles a point 1.5 million km from Earth, on the side away from the Sun, to keep its mirror cold.'],
+  ['Voyager 1', 'spacecraft', 'Spacecraft', 0.002, 0, ['#ff9d5c'], 0, 'Launched 1977', "The most distant human-made object. It left the Sun's bubble of solar wind in 2012."],
+  ['Voyager 2', 'spacecraft', 'Spacecraft', 0.002, 0, ['#ff9d5c'], 0, 'Launched 1977', 'The only spacecraft to have visited Uranus and Neptune.'],
+  ['Pioneer 10', 'spacecraft', 'Spacecraft', 0.002, 0, ['#ff9d5c'], 0, 'Launched 1972', 'The first spacecraft through the asteroid belt and past Jupiter. Contact was lost in 2003, so this is its predicted position.'],
+  ['Pioneer 11', 'spacecraft', 'Spacecraft', 0.002, 0, ['#ff9d5c'], 0, 'Launched 1973', 'The first spacecraft to fly past Saturn. Contact was lost in 1995, so this is its predicted position.'],
+  ['New Horizons', 'spacecraft', 'Spacecraft', 0.002, 0, ['#ff9d5c'], 0, 'Launched 2006', 'Flew past Pluto in 2015 and the Kuiper belt object Arrokoth in 2019.'],
+  ['Parker Solar Probe', 'spacecraft', 'Spacecraft', 0.002, 0, ['#ff9d5c'], 0, 'Launched 2018', "The fastest object ever built. It dives to within 6.2 million km of the Sun's surface."],
+  ['JWST', 'spacecraft', 'Space telescope', 0.0105, 0, ['#ff9d5c'], 0, 'Launched 2021', 'The James Webb Space Telescope circles a point 1.5 million km from Earth, on the side away from the Sun, to keep its mirror cold.'],
 ];
 
 for (const [name, small, kind, radiusKm, rotationHours, colors, viewAU, since, fact] of SMALL) {
@@ -418,6 +418,115 @@ export function sprite(w: number, h: number, draw: (ctx: CanvasRenderingContext2
   return s;
 }
 
+/** A lumpy, stretched comet nucleus (unit size), in place of a sphere. */
+function nucleusGeometry(seed: number): THREE.BufferGeometry {
+  const geo = new THREE.SphereGeometry(1, 64, 40);
+  const rand = rng(seed);
+  const waves = [[2.2, 0.2], [4, 0.11], [7, 0.05], [12, 0.025]].map(([freq, amp]) => ({
+    freq, amp, phase: rand() * 6.28,
+    dir: new THREE.Vector3(rand() - 0.5, rand() - 0.5, rand() - 0.5).normalize(),
+  }));
+  const pos = geo.attributes.position;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    let r = 1;
+    for (const w of waves) r += w.amp * Math.sin(w.freq * v.dot(w.dir) + w.phase);
+    r *= 1 - 0.22 * Math.exp(-v.x * v.x * 9); // a waist, so it reads as two lobes
+    pos.setXYZ(i, v.x * r * 1.45, v.y * r * 0.85, v.z * r * 0.8);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * A simplified spacecraft model, about 1 unit in radius. Local -y faces the Sun
+ * (the sunshield, heat shield or dish side).
+ */
+function spacecraftModel(name: string): THREE.Group {
+  const g = new THREE.Group();
+  const mat = (color: number, metalness = 0.3, emissive = 0.12) =>
+    new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness, emissive: color, emissiveIntensity: emissive, side: THREE.DoubleSide });
+  const add = (geo: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0, rx = 0, rz = 0) => {
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.position.set(x, y, z);
+    mesh.rotation.set(rx, 0, rz);
+    g.add(mesh);
+    return mesh;
+  };
+  const gold = mat(0xd9a520, 0.7, 0.25);
+  const white = mat(0xe8e8e8);
+  const dark = mat(0x3a3a40);
+  const foil = mat(0xb9a7c9, 0.6);
+  if (name === 'JWST') {
+    // Five-layer kite-shaped sunshield, with the gold mirror standing on its cold side.
+    const kite = new THREE.Shape([new THREE.Vector2(-1, 0), new THREE.Vector2(-0.25, 0.66), new THREE.Vector2(1, 0), new THREE.Vector2(-0.25, -0.66)]);
+    for (let k = 0; k < 5; k++) add(new THREE.ShapeGeometry(kite), foil, 0, -0.04 * k, 0, Math.PI / 2).scale.setScalar(1 - 0.03 * k);
+    add(new THREE.BoxGeometry(0.22, 0.14, 0.22), dark, 0, -0.27, 0);
+    add(new THREE.BoxGeometry(0.5, 0.02, 0.2), mat(0x24345c), -0.45, -0.3, 0);
+    // 18 hexagonal segments around a missing centre one.
+    const hex = new THREE.CylinderGeometry(0.066, 0.066, 0.012, 6);
+    const step = 0.066 * Math.sqrt(3) * 1.03;
+    for (let q = -2; q <= 2; q++) for (let r = -2; r <= 2; r++) {
+      if (Math.abs(q + r) > 2 || (q === 0 && r === 0)) continue;
+      add(hex, gold, 0.1, 0.36 + step * (r + q / 2), step * q * 0.866, 0, Math.PI / 2);
+    }
+    add(new THREE.CylinderGeometry(0.035, 0.035, 0.01, 12), gold, 0.62, 0.36, 0, 0, Math.PI / 2);
+    for (const a of [Math.PI / 2, (Math.PI * 7) / 6, (Math.PI * 11) / 6]) {
+      const from = new THREE.Vector3(0.1, 0.36 + 0.3 * Math.sin(a), 0.3 * Math.cos(a));
+      const to = new THREE.Vector3(0.62, 0.36, 0);
+      const strut = add(new THREE.CylinderGeometry(0.006, 0.006, from.distanceTo(to), 6), dark);
+      strut.position.copy(from).add(to).multiplyScalar(0.5);
+      strut.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.sub(from).normalize());
+    }
+  } else if (name === 'Parker Solar Probe') {
+    add(new THREE.CylinderGeometry(0.75, 0.75, 0.08, 40), white, 0, -0.75, 0);
+    add(new THREE.CylinderGeometry(0.2, 0.42, 0.45, 6), dark, 0, -0.45, 0);
+    add(new THREE.CylinderGeometry(0.32, 0.32, 0.7, 6), mat(0x8a8a90), 0, 0.1, 0);
+    for (const side of [-1, 1]) add(new THREE.BoxGeometry(0.6, 0.03, 0.3), mat(0x24345c), side * 0.6, 0.05, 0, 0, side * 0.5);
+    add(new THREE.CylinderGeometry(0.012, 0.012, 1.1, 6), dark, 0, 0.95, 0);
+  } else {
+    // Voyager, Pioneer, New Horizons: a big dish on a small bus, with booms for the power source and instruments.
+    add(new THREE.SphereGeometry(1.3, 40, 12, 0, Math.PI * 2, 0, 0.76), white, 0, 0.95, 0, Math.PI);
+    add(new THREE.CylinderGeometry(0.02, 0.02, 0.45, 6), dark, 0, -0.5, 0);
+    add(new THREE.CylinderGeometry(0.42, 0.42, 0.22, 10), gold, 0, 0.1, 0);
+    add(new THREE.CylinderGeometry(0.015, 0.015, 1.5, 6), dark, 1.05, 0.15, 0, 0, Math.PI / 2);
+    add(new THREE.CylinderGeometry(0.09, 0.09, 0.6, 10), dark, 1.6, 0.15, 0, 0, Math.PI / 2);
+    if (name !== 'New Horizons') {
+      add(new THREE.CylinderGeometry(0.012, 0.012, 2.6, 6), mat(0x9a9aa0), -1.6, 0.15, 0.3, 0, Math.PI / 2);
+      add(new THREE.BoxGeometry(0.3, 0.25, 0.25), dark, -0.2, 0.2, -0.7);
+      add(new THREE.CylinderGeometry(0.015, 0.015, 0.7, 6), dark, -0.1, 0.15, -0.4, Math.PI / 2);
+    }
+  }
+  return g;
+}
+
+/** A soft streak, bright at the left end, for comet tails. */
+function tailTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 64;
+  const ctx = c.getContext('2d')!;
+  const img = ctx.createImageData(256, 64);
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 256; x++) {
+    const u = x / 255;
+    const v = (y - 31.5) / 31.5;
+    const width = 0.12 + 0.88 * Math.sqrt(u); // fans out along its length
+    const across = Math.exp(-((v / width) ** 2) * 3.5);
+    const along = Math.pow(1 - u, 1.6) / (0.35 + width);
+    const a = Math.min(1, across * along * 0.9);
+    const i = (y * 256 + x) * 4;
+    img.data[i] = 150 + 90 * (1 - u);
+    img.data[i + 1] = 215 + 35 * (1 - u);
+    img.data[i + 2] = 255;
+    img.data[i + 3] = a * 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 // ---------------------------------------------------------------- the system
 
 export interface SolarBody {
@@ -443,7 +552,7 @@ interface BodyState extends SolarBody {
   /** Orbit or flight path line for a small body. */
   path?: THREE.Line;
   /** Comets: tail and glow. */
-  tail?: THREE.Line;
+  tail?: THREE.Mesh;
   coma?: THREE.Sprite;
   /** Outside the dates its track covers (before launch, or past the end of the prediction). */
   absent: boolean;
@@ -478,7 +587,7 @@ export interface PlanetarySystem {
 
 export function createSolarSystem(canvas: HTMLCanvasElement): PlanetarySystem {
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(55, 1, 1e-9, 1e6);
+  const camera = new THREE.PerspectiveCamera(55, 1, 2e-11, 1e6);
   camera.up.copy(ECLIPTIC_NORTH); // orbit around the ecliptic pole, not the galactic one
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
@@ -504,7 +613,8 @@ export function createSolarSystem(canvas: HTMLCanvasElement): PlanetarySystem {
   const loader = new THREE.TextureLoader();
   const byName = new Map<string, BodyState>();
 
-  const hidden = new THREE.MeshBasicMaterial({ visible: false }); // spacecraft are only a dot and a label
+  let tailMap: THREE.CanvasTexture | undefined;
+  const hidden = new THREE.MeshBasicMaterial({ visible: false }); // spacecraft are a model hung on an unseen sphere
   const bodies: BodyState[] = BODIES.map((def, i) => {
     const radiusAU = def.radiusKm / AU_KM;
     const material =
@@ -522,8 +632,9 @@ export function createSolarSystem(canvas: HTMLCanvasElement): PlanetarySystem {
         material.needsUpdate = true;
       });
     }
-    const mesh = new THREE.Mesh(sphere, material);
+    const mesh = new THREE.Mesh(def.small === 'comet' ? nucleusGeometry(500 + i) : sphere, material);
     mesh.scale.setScalar(radiusAU);
+    if (def.small === 'spacecraft') mesh.add(spacecraftModel(def.name));
     if (def.name === 'Saturn') mesh.add(ringMesh(loader));
     const parent = def.orbit && byName.get(def.orbit.parent);
     const el = MOON_ELEMENTS[def.name] as MoonElements | undefined;
@@ -610,17 +721,18 @@ export function createSolarSystem(canvas: HTMLCanvasElement): PlanetarySystem {
       state.path.frustumCulled = false;
       scene.add(state.path);
       if (def.small === 'comet') {
-        const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(1, 0, 0)]);
-        geo.setAttribute('color', new THREE.Float32BufferAttribute([0.75, 0.95, 1, 0, 0, 0], 3));
-        state.tail = new THREE.Line(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+        // A flat streak from the nucleus (local +x is along the tail), turned to face the camera each frame.
+        const geo = new THREE.PlaneGeometry(1, 0.42).translate(0.5, 0, 0);
+        state.tail = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: (tailMap ??= tailTexture()), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
         state.tail.frustumCulled = false;
-        state.coma = sprite(26, 26, (ctx) => {
-          const g = ctx.createRadialGradient(13, 13, 0, 13, 13, 13);
-          g.addColorStop(0, 'rgba(210,245,255,0.9)');
-          g.addColorStop(0.4, 'rgba(150,220,240,0.25)');
-          g.addColorStop(1, 'rgba(150,220,240,0)');
+        state.coma = sprite(64, 64, (ctx) => {
+          const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+          g.addColorStop(0, 'rgba(225,250,255,0.95)');
+          g.addColorStop(0.12, 'rgba(170,230,250,0.5)');
+          g.addColorStop(0.45, 'rgba(120,200,240,0.12)');
+          g.addColorStop(1, 'rgba(120,200,240,0)');
           ctx.fillStyle = g;
-          ctx.fillRect(0, 0, 26, 26);
+          ctx.fillRect(0, 0, 64, 64);
         }, true);
         scene.add(state.tail, state.coma);
         sprites.push(state.coma);
@@ -692,6 +804,7 @@ export function createSolarSystem(canvas: HTMLCanvasElement): PlanetarySystem {
   const X = new THREE.Vector3(1, 0, 0);
   const bx = new THREE.Vector3();
   const bz = new THREE.Vector3();
+  const by = new THREE.Vector3();
   const basis = new THREE.Matrix4();
   const prevTarget = new THREE.Vector3();
   const dir = new THREE.Vector3();
@@ -729,7 +842,7 @@ export function createSolarSystem(canvas: HTMLCanvasElement): PlanetarySystem {
       t: 0,
       offset: controls.target.clone().sub(b.position),
       d0: Math.max(camera.position.distanceTo(controls.target), 1e-6),
-      d1: distance ?? b.def.viewAU ?? b.radiusAU * 4.5,
+      d1: distance ?? b.def.viewAU ?? b.radiusAU * (b.def.small === 'comet' ? 9 : b.def.small === 'spacecraft' ? 6 : 4.5),
     };
     focused = b;
   }
@@ -778,7 +891,7 @@ export function createSolarSystem(canvas: HTMLCanvasElement): PlanetarySystem {
     const internals = controls as unknown as { _quat: THREE.Quaternion; _quatInverse: THREE.Quaternion };
     internals._quat.setFromUnitVectors(camera.up, Y);
     internals._quatInverse.copy(internals._quat).invert();
-    controls.minDistance = focused.def.viewAU ? focused.def.viewAU * 0.02 : focused.radiusAU * 1.25;
+    controls.minDistance = focused.def.viewAU ? focused.def.viewAU * 0.02 : focused.radiusAU * (focused.def.small ? 2.2 : 1.25);
     controls.update();
 
     for (const b of bodies) {
@@ -796,6 +909,8 @@ export function createSolarSystem(canvas: HTMLCanvasElement): PlanetarySystem {
           b.spin += ((Math.min(Math.abs(stepDays), 0.01) * Math.sign(stepDays) * 24) / b.def.rotationHours) * Math.PI * 2;
         }
         b.mesh.quaternion.copy(b.base).multiply(spinQ.setFromAxisAngle(Y, b.spin));
+        // Spacecraft keep their shield or dish towards the Sun.
+        if (b.def.small === 'spacecraft') b.mesh.quaternion.setFromUnitVectors(Y, dir.copy(b.position).normalize());
       }
       const apparentPx = (b.radiusAU * pxPerUnit) / camera.position.distanceTo(b.position);
       b.dot.position.copy(b.position);
@@ -806,7 +921,7 @@ export function createSolarSystem(canvas: HTMLCanvasElement): PlanetarySystem {
       // Planets drop out once their orbit is too small on screen to tell them apart.
       if (b.def.elements) shown = b === focused || b.def.elements[0] * sunPx > 14;
       else if (b.orbit) shown = (b.orbit.aAU * pxPerUnit) / camera.position.distanceTo(b.orbit.parent.position) > 22;
-      else if (b.track?.geocentric) shown &&= (0.01 * pxPerUnit) / camera.position.distanceTo(earth.position) > 22;
+      else if (b.track?.geocentric) shown &&= b === focused || (0.01 * pxPerUnit) / camera.position.distanceTo(earth.position) > 22;
       // Small bodies only appear once they are clear of the crowd around the Sun.
       else if (b.def.small) shown &&= b === focused || b.position.length() * sunPx > 45;
       if (b.orbit) b.orbit.ring.visible = shown;
@@ -817,16 +932,26 @@ export function createSolarSystem(canvas: HTMLCanvasElement): PlanetarySystem {
         (b.path.material as THREE.LineBasicMaterial).opacity = b === focused ? 0.75 : 0.3;
       }
       if (b.tail && b.coma) {
-        // The tail points away from the Sun and only grows inside about the orbit of Jupiter.
+        // The tail points away from the Sun. It is real-sized near the Sun, and never shorter than a
+        // set length on screen, so a comet still looks like one far out (where a real one is bare rock).
         const r = b.position.length();
-        const strength = Math.min(1, 1.5 / (r * r));
-        b.tail.visible = b.coma.visible = shown && strength > 0.03;
+        const strength = Math.max(b === focused ? 0.65 : 0.35, Math.min(1, 1.5 / (r * r)));
+        const camDist = camera.position.distanceTo(b.position);
+        const px = camDist / pxPerUnit; // AU per pixel at the comet
+        const length = THREE.MathUtils.clamp(0.9 * Math.min(1, 1.5 / (r * r)), (b === focused ? 330 : 30) * px, 520 * px);
+        b.tail.visible = b.coma.visible = shown;
         b.tail.position.copy(b.position);
-        b.tail.quaternion.setFromUnitVectors(X, dir.copy(b.position).normalize());
-        b.tail.scale.setScalar(0.9 * strength);
+        bx.copy(b.position).normalize();
+        bz.copy(camera.position).sub(b.position);
+        bz.addScaledVector(bx, -bz.dot(bx)).normalize();
+        b.tail.quaternion.setFromRotationMatrix(basis.makeBasis(bx, by.crossVectors(bz, bx), bz));
+        b.tail.scale.setScalar(length);
+        (b.tail.material as THREE.MeshBasicMaterial).opacity = strength;
         b.coma.position.copy(b.position);
-        b.coma.material.opacity = strength;
-        if (apparentPx > 8) b.coma.visible = false;
+        // In a close-up the glow wraps the nucleus without hiding it.
+        const comaPx = Math.max(b === focused ? 64 : 30, apparentPx * 7);
+        b.coma.userData.px = [comaPx, comaPx];
+        b.coma.material.opacity = strength * (apparentPx > 8 ? 0.8 : 1);
       }
       b.dot.visible = shown && apparentPx < 3.5 && b.def.name !== 'Sun';
       b.label.visible = shown && apparentPx < 14;
@@ -927,7 +1052,9 @@ export function createSolarSystem(canvas: HTMLCanvasElement): PlanetarySystem {
       `<h2>${d.name}</h2><p class="note" style="margin:0 0 6px">${d.kind}</p>` +
       `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` +
       `<p class="note">${d.fact}</p>` +
-      (st.absent ? '<p class="note">Not in flight on this date.</p>' : '')
+      (st.absent ? '<p class="note">Not in flight on this date.</p>' : '') +
+      (d.small === 'comet' && au > 4 ? '<p class="note">The tail is drawn for show. This far from the Sun a real comet is bare, dark rock.</p>' : '') +
+      (d.small === 'spacecraft' ? '<p class="note">Simplified model, not to exact shape.</p>' : '')
     );
   }
 
