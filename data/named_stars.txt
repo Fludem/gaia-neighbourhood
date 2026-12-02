@@ -1,0 +1,158 @@
+# Display name | SIMBAD identifier
+# Stars within ~100 pc. fetch.py resolves each through SIMBAD to find its Gaia
+# source_id; stars Gaia did not measure well are added from SIMBAD's astrometry.
+Sirius | alf CMa
+Canopus | alf Car
+Alpha Centauri A | alf Cen A
+Alpha Centauri B | alf Cen B
+Proxima Centauri | Proxima Centauri
+Arcturus | alf Boo
+Vega | alf Lyr
+Capella | alf Aur
+Procyon | alf CMi
+Achernar | alf Eri
+Altair | alf Aql
+Aldebaran | alf Tau
+Pollux | bet Gem
+Fomalhaut | alf PsA
+Regulus | alf Leo
+Castor | alf Gem
+Spica | alf Vir
+Acrux | alf01 Cru
+Mimosa | bet Cru
+Gacrux | gam Cru
+Bellatrix | gam Ori
+Elnath | bet Tau
+Alnair | alf Gru
+Tiaki | bet Gru
+Alioth | eps UMa
+Dubhe | alf UMa
+Merak | bet UMa
+Phecda | gam UMa
+Megrez | del UMa
+Mizar | zet01 UMa
+Alcor | 80 UMa
+Alkaid | eta UMa
+Talitha | iot UMa
+Alula Australis | ksi UMa A
+Menkalinan | bet Aur
+Alhena | gam Gem
+Wasat | del Gem
+Tejat | mu. Gem
+Denebola | bet Leo
+Zosma | del Leo
+Chertan | tet Leo
+Algieba | gam01 Leo
+Algol | bet Per
+Rasalhague | alf Oph
+Cebalrai | bet Oph
+Sabik | eta Oph
+Yed Prior | del Oph
+Alphecca | alf CrB
+Alpheratz | alf And
+Mirach | bet And
+Hamal | alf Ari
+Sheratan | bet Ari
+Diphda | bet Cet
+Menkar | alf Cet
+Menkent | tet Cen
+Kochab | bet UMi
+Caph | bet Cas
+Schedar | alf Cas
+Ruchbah | del Cas
+Achird | eta Cas
+Ankaa | alf Phe
+Nunki | sig Sgr
+Kaus Australis | eps Sgr
+Alderamin | alf Cep
+Errai | gam Cep
+Peacock | alf Pav
+Miaplacidus | bet Car
+Markab | alf Peg
+Scheat | bet Peg
+Unukalhai | alf Ser
+Eltanin | gam Dra
+Thuban | alf Dra
+Edasich | iot Dra
+Altais | del Dra
+Alsafi | sig Dra
+Alphard | alf Hya
+Vindemiatrix | eps Vir
+Porrima | gam Vir
+Zavijava | bet Vir
+Heze | zet Vir
+Syrma | iot Vir
+Cor Caroli | alf02 CVn
+Chara | bet CVn
+Alshain | bet Aql
+Aljanah | eps Cyg
+Muphrid | eta Boo
+Izar | eps Boo
+Seginus | gam Boo
+Skat | del Aqr
+Deneb Algedi | del Cap
+Kornephoros | bet Her
+Sarin | del Her
+Zubenelgenubi | alf02 Lib
+Zubeneschamali | bet Lib
+Sargas | tet Sco
+Larawag | eps Sco
+Zaurak | gam Eri
+Cursa | bet Eri
+Keid | omi02 Eri
+Nihal | bet Lep
+Phact | alf Col
+Alchiba | alf Crv
+Gienah | gam Crv
+Algorab | del Crv
+Kraz | bet Crv
+Gomeisa | bet CMi
+Tarf | bet Cnc
+Asellus Australis | del Cnc
+Ain | eps Tau
+Prima Hyadum | gam Tau
+Tabit | pi.03 Ori
+Tau Ceti | tau Cet
+Epsilon Eridani | eps Eri
+Epsilon Indi | eps Ind
+61 Cygni A | 61 Cyg A
+61 Cygni B | 61 Cyg B
+70 Ophiuchi | 70 Oph
+Delta Pavonis | del Pav
+Beta Hydri | bet Hyi
+82 Eridani | HD 20794
+Xi Bootis | ksi Boo
+Zeta Reticuli 1 | zet01 Ret
+Zeta Reticuli 2 | zet02 Ret
+Beta Comae Berenices | bet Com
+Beta Pictoris | bet Pic
+51 Pegasi | 51 Peg
+55 Cancri | 55 Cnc
+Upsilon Andromedae | ups And
+AU Microscopii | AU Mic
+HR 8799 | HR 8799
+Barnard's Star | Barnard's star
+Wolf 359 | Wolf 359
+Lalande 21185 | HD 95735
+Ross 154 | Ross 154
+Ross 248 | Ross 248
+Ross 128 | Ross 128
+Luyten's Star | GJ 273
+Kapteyn's Star | GJ 191
+Teegarden's Star | Teegarden's Star
+BL Ceti | BL Cet
+UV Ceti | UV Cet
+YZ Ceti | YZ Cet
+Lacaille 9352 | GJ 887
+Groombridge 34 | GJ 15 A
+Groombridge 1618 | GJ 380
+Struve 2398 A | GJ 725 A
+Kruger 60 A | GJ 860 A
+Van Maanen's Star | GJ 35
+Sirius B | alf CMa B
+TRAPPIST-1 | TRAPPIST-1
+Gliese 581 | GJ 581
+Gliese 667 C | GJ 667 C
+Gliese 876 | GJ 876
+Gliese 710 | GJ 710
+LHS 1140 | LHS 1140
