@@ -48,6 +48,10 @@ npm run dev     # then open the URL it prints
 npm run build   # static site in web/dist
 ```
 
+The live copy is at https://fludem.github.io/gaia-neighbourhood/. To update it,
+run `./deploy.sh` from the repo root: it builds the site and pushes it to the
+`gh-pages` branch, which GitHub Pages serves.
+
 Controls: drag to orbit, right-drag to pan, scroll to zoom, WASD / arrow keys
 to fly (Q/E down/up, Shift for speed). Hover or click a star for its details,
 search by name or `source_id` to jump to one, and drag the time slider to move
